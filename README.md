@@ -1,5 +1,7 @@
 # 🛡️ NIMEdge - AI Governance Platform
 
+> **⚠️ DEPRECATION WARNING**: This repository is deprecated and no longer actively maintained. Please consider using alternative AI governance solutions for production use.
+
 **Enterprise-grade AI safety and compliance platform with real-time harmful content detection and monitoring.**
 
 ## 🚀 Overview
