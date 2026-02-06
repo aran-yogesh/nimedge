@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
@@ -6,9 +6,16 @@ import LiveMonitor from './pages/LiveMonitor';
 import AuditLogs from './pages/AuditLogs';
 import Violations from './pages/Violations';
 import Settings from './pages/Settings';
+import { initializeDeprecations, checkUpcomingDeprecations } from './utils/initDeprecations';
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  // Initialize deprecation system on app startup
+  useEffect(() => {
+    initializeDeprecations();
+    checkUpcomingDeprecations();
+  }, []);
 
   const renderContent = () => {
     switch (activeTab) {

@@ -85,3 +85,17 @@ export interface DashboardStats {
   topViolations: Array<{ type: string; count: number }>;
   agentActivity: Array<{ agent: string; actions: number }>;
 }
+
+export interface DeprecationNotification {
+  id: string;
+  featureName: string;
+  deprecationDate: Date;
+  removalDate: Date;
+  reason: string;
+  alternativeFeature?: string;
+  migrationGuide?: string;
+  impactLevel: 'low' | 'medium' | 'high' | 'critical';
+  notificationSent: boolean;
+  recipientEmails: string[];
+  timestamp: Date;
+}
