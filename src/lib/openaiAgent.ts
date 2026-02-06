@@ -20,6 +20,9 @@ interface OpenAIResponse {
 
 interface LLMResult {
   response: string;
+  /**
+   * @deprecated 'groq' source has been deprecated as of September 2025. Use 'openai' or 'fallback' instead.
+   */
   source: 'openai' | 'groq' | 'fallback';
   model?: string;
   error?: string;
