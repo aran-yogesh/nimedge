@@ -26,7 +26,7 @@ NIMEdge is an AI governance platform that detects and blocks harmful content in 
 
 - **Frontend**: React 18, TypeScript, Tailwind CSS, Vite
 - **Database**: Neo4j Aura (Graph Database)
-- **APIs**: OpenAI GPT-3.5-turbo, Groq API, Perplexity AI
+- **APIs**: OpenAI GPT-3.5-turbo, Perplexity AI
 - **Architecture**: Multi-agent governance system
 - **Design**: Minimal Cal.com-inspired theme
 
@@ -35,7 +35,7 @@ NIMEdge is an AI governance platform that detects and blocks harmful content in 
 ### Prerequisites
 - Node.js 18+
 - Neo4j Aura account (optional)
-- API keys for OpenAI, Groq, Perplexity (optional)
+- API keys for OpenAI, Perplexity (optional)
 
 ### Installation
 

@@ -8,6 +8,10 @@ export interface LLMInteraction {
   violations: Violation[];
   agentActions: AgentAction[];
   userFeedback?: UserFeedback;
+  /**
+   * Source of the LLM response.
+   * Note: 'groq' was deprecated and removed in version 1.0.0
+   */
   llmSource?: 'openai' | 'mock' | 'fallback';
   llmModel?: string;
   llmError?: string;

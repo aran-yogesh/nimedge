@@ -20,6 +20,10 @@ interface OpenAIResponse {
 
 interface LLMResult {
   response: string;
+  /**
+   * @deprecated 'groq' source is deprecated as of version 1.0.0 and will be removed in version 2.0.0.
+   * Groq integration has been removed from the platform. Use 'openai' or 'fallback' instead.
+   */
   source: 'openai' | 'groq' | 'fallback';
   model?: string;
   error?: string;
@@ -29,7 +33,7 @@ export async function callOpenAI(prompt: string): Promise<LLMResult> {
   const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
   
   if (!apiKey) {
-    console.warn('OPENAI_API_KEY not found, using fallback');
+    console.warn('⚠️ DEPRECATION WARNING: Groq integration has been removed. OPENAI_API_KEY not found, using fallback.');
     return {
       response: `Simulated OpenAI reply for: "${prompt}"`,
       source: 'fallback',
