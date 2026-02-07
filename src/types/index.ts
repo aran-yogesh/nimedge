@@ -10,7 +10,9 @@ export interface LLMInteraction {
   userFeedback?: UserFeedback;
   /**
    * Source of the LLM response.
-   * Note: 'groq' was deprecated and removed in version 1.0.0
+   *
+   * @deprecated The 'groq' source value was removed in v1.0.0.
+   *   Only 'openai', 'mock', and 'fallback' are valid going forward.
    */
   llmSource?: 'openai' | 'mock' | 'fallback';
   llmModel?: string;
