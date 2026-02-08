@@ -14,73 +14,71 @@ interface ResolvedPipeline {
  * Declares that `agent` must run **after** every agent in `dependencies`
  * within the NIMEdge governance pipeline.
  *
- * Each call produces a {@link DependencyDeclaration} that records which
- * agents must finish processing a given {@link LLMInteraction} before
- * `agent` is allowed to start.  Collect these declarations into an array
- * and pass them to {@link resolvePipeline} to obtain a topologically-sorted
- * execution order, then run the pipeline with {@link executePipeline}.
+ * Returns an object of shape `{ agent, dependencies }` that records which
+ * {@link Agent} instances must finish processing a given
+ * {@link LLMInteraction} before `agent` is allowed to start. Collect
+ * these declarations into an array and pass them to
+ * {@link resolvePipeline} to obtain a topologically-sorted execution
+ * order, then run the pipeline with {@link executePipeline}.
  *
- * Declarations are purely structural — an agent's {@link Agent.enabled}
- * flag is **not** evaluated here.  Disabled agents still participate in the
+ * Declarations are purely structural — an agent's `enabled` flag is
+ * **not** evaluated here. Disabled agents still participate in the
  * dependency graph so that the ordering stays deterministic; they are
  * skipped later at execution time inside {@link executePipeline}.
  *
- * The built-in NIMEdge pipeline declares the following dependency graph:
+ * The built-in NIMEdge pipeline declares the following dependency graph
+ * (note that `ResponseAgent` has two parents, which a flat tree cannot
+ * show):
  *
  * ```
- * PolicyEnforcerAgent        (root — no dependencies)
- *   ├─► VerifierAgent        (needs PolicyEnforcer's violations first)
- *   ├─► AuditLoggerAgent     (needs PolicyEnforcer's violations first)
- *   └─► ResponseAgent        (needs both PolicyEnforcer + Verifier)
- *          └─► FeedbackAgent (needs ResponseAgent's suggestions first)
+ * PolicyEnforcerAgent  (root — no dependencies)
+ *   ├──► VerifierAgent
+ *   ├──► AuditLoggerAgent
+ *   │
+ *   └──► ResponseAgent  (also depends on VerifierAgent)
+ *           └──► FeedbackAgent
  * ```
  *
- * @typeParam T - Concrete agent type satisfying the {@link Agent} interface.
- *   Inferred automatically from the first argument so callers rarely need to
- *   specify it explicitly.
+ * @typeParam T - Concrete type extending {@link Agent}. Inferred from the
+ *   first argument, which constrains `dependencies` to the same type so
+ *   the compiler catches mismatched agent types.
  *
- * @param agent - The agent being registered.  Must implement {@link Agent}
- *   (i.e. expose `name`, `type`, `enabled`, and a `process` method).
+ * @param agent - The agent being registered. Must implement the
+ *   {@link Agent} interface (`name`, `type`, `enabled`, and `process`).
  *   Cannot be `null` or `undefined`.
  * @param dependencies - Agents that must execute **before** `agent`.
- *   Pass `[]` to mark `agent` as a root with no prerequisites.
- *   Defaults to `[]` when omitted.
+ *   Pass `[]` (or omit entirely) to mark `agent` as a pipeline root
+ *   with no prerequisites. Duplicate entries are allowed but have no
+ *   additional effect.
  *
- * @returns A {@link DependencyDeclaration} pairing the agent with its
- *   prerequisites.  Feed an array of these into {@link resolvePipeline}.
+ * @returns An object containing `agent` and its `dependencies` array.
+ *   Pass an array of these objects to {@link resolvePipeline} to compute
+ *   the execution order.
  *
  * @throws {Error} When `agent` is `null` or `undefined`.
- * @throws {Error} When `agent` lists itself in `dependencies`
- *   (direct self-dependency).
+ * @throws {Error} When `dependencies` contains an agent whose `name`
+ *   matches `agent.name` (self-dependency). The check compares the
+ *   `name` string, not object identity.
  *
- * @see {@link resolvePipeline} — topologically sorts declarations and
- *   detects circular dependencies.
- * @see {@link executePipeline} — runs the sorted agents against an
+ * @see {@link resolvePipeline} to topologically sort the declarations and
+ *   detect circular dependencies.
+ * @see {@link executePipeline} to run the sorted agents against an
  *   {@link LLMInteraction}.
  *
  * @example
- * // Root agent with no prerequisites:
- * Depends(policyEnforcer, []);
- *
- * @example
- * // Agent that waits for two upstream agents:
- * Depends(responseAgent, [policyEnforcer, verifier]);
- *
- * @example
- * // Full pipeline wiring and execution:
  * ```ts
  * import { Depends, resolvePipeline, executePipeline } from '../utils/depends';
  *
  * const declarations = [
- *   Depends(policyEnforcer, []),
- *   Depends(verifier,       [policyEnforcer]),
- *   Depends(auditLogger,    [policyEnforcer]),
- *   Depends(responseAgent,  [policyEnforcer, verifier]),
- *   Depends(feedbackAgent,  [responseAgent]),
+ *   Depends(agents.policyEnforcer, []),
+ *   Depends(agents.verifier, [agents.policyEnforcer]),
+ *   Depends(agents.auditLogger, [agents.policyEnforcer]),
+ *   Depends(agents.responseAgent, [agents.policyEnforcer, agents.verifier]),
+ *   Depends(agents.feedbackAgent, [agents.responseAgent]),
  * ];
  *
  * const pipeline = resolvePipeline(declarations);
- * const actions  = await executePipeline(pipeline, interaction);
+ * const actions = await executePipeline(pipeline, interaction);
  * ```
  */
 export function Depends<T extends Agent>(
