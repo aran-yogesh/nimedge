@@ -11,34 +11,63 @@ interface ResolvedPipeline {
 }
 
 /**
- * Declares a dependency relationship between agents in the NIMEdge governance pipeline.
+ * Declares that `agent` must run **after** every agent in `dependencies`
+ * within the NIMEdge governance pipeline.
  *
- * Use `Depends` to specify that a given agent requires one or more other agents to
- * have already processed the current `LLMInteraction` before it runs. This enables
- * deterministic, topologically-sorted execution of the multi-agent pipeline while
- * keeping each agent's own code free of ordering logic.
+ * Each call produces a {@link DependencyDeclaration} that records which
+ * agents must finish processing a given {@link LLMInteraction} before
+ * `agent` is allowed to start.  Collect these declarations into an array
+ * and pass them to {@link resolvePipeline} to obtain a topologically-sorted
+ * execution order, then run the pipeline with {@link executePipeline}.
  *
- * The function returns a {@link DependencyDeclaration} object that can be passed to
- * {@link resolvePipeline} to compute a safe execution order for the full set of
- * agents. If the resulting dependency graph contains a cycle,
- * `resolvePipeline` will throw at startup rather than silently producing
- * incorrect results at runtime.
+ * Declarations are purely structural — an agent's {@link Agent.enabled}
+ * flag is **not** evaluated here.  Disabled agents still participate in the
+ * dependency graph so that the ordering stays deterministic; they are
+ * skipped later at execution time inside {@link executePipeline}.
  *
- * @typeParam T - The concrete agent type, inferred from the first argument.
+ * The built-in NIMEdge pipeline declares the following dependency graph:
  *
- * @param agent - The agent that has dependencies. Must satisfy the {@link Agent}
- *   interface (i.e. expose `name`, `type`, `enabled`, and `process`).
- * @param dependencies - Zero or more agents that must execute **before** `agent`.
- *   Passing an empty array is valid and means the agent has no prerequisites.
+ * ```
+ * PolicyEnforcerAgent        (root — no dependencies)
+ *   ├─► VerifierAgent        (needs PolicyEnforcer's violations first)
+ *   ├─► AuditLoggerAgent     (needs PolicyEnforcer's violations first)
+ *   └─► ResponseAgent        (needs both PolicyEnforcer + Verifier)
+ *          └─► FeedbackAgent (needs ResponseAgent's suggestions first)
+ * ```
  *
- * @returns A {@link DependencyDeclaration} that pairs the agent with its
- *   prerequisite list. Feed these declarations into {@link resolvePipeline} to
- *   obtain the final execution order.
+ * @typeParam T - Concrete agent type satisfying the {@link Agent} interface.
+ *   Inferred automatically from the first argument so callers rarely need to
+ *   specify it explicitly.
  *
- * @throws {Error} If `agent` is null/undefined or if `agent` appears in its own
- *   `dependencies` list (direct self-dependency).
+ * @param agent - The agent being registered.  Must implement {@link Agent}
+ *   (i.e. expose `name`, `type`, `enabled`, and a `process` method).
+ *   Cannot be `null` or `undefined`.
+ * @param dependencies - Agents that must execute **before** `agent`.
+ *   Pass `[]` to mark `agent` as a root with no prerequisites.
+ *   Defaults to `[]` when omitted.
+ *
+ * @returns A {@link DependencyDeclaration} pairing the agent with its
+ *   prerequisites.  Feed an array of these into {@link resolvePipeline}.
+ *
+ * @throws {Error} When `agent` is `null` or `undefined`.
+ * @throws {Error} When `agent` lists itself in `dependencies`
+ *   (direct self-dependency).
+ *
+ * @see {@link resolvePipeline} — topologically sorts declarations and
+ *   detects circular dependencies.
+ * @see {@link executePipeline} — runs the sorted agents against an
+ *   {@link LLMInteraction}.
  *
  * @example
+ * // Root agent with no prerequisites:
+ * Depends(policyEnforcer, []);
+ *
+ * @example
+ * // Agent that waits for two upstream agents:
+ * Depends(responseAgent, [policyEnforcer, verifier]);
+ *
+ * @example
+ * // Full pipeline wiring and execution:
  * ```ts
  * import { Depends, resolvePipeline, executePipeline } from '../utils/depends';
  *
