@@ -38,8 +38,13 @@ export async function callOpenAI(prompt: string): Promise<LLMResult> {
   }
 
   try {
+    console.warn(
+      '⚠️ [DEPRECATED] The gpt-3.5-turbo model is deprecated by OpenAI. ' +
+      'Please migrate to gpt-4o-mini or a newer model.'
+    );
+
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
