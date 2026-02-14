@@ -10,7 +10,7 @@ import {
 export class GraphNeo4jService {
   // Helper method to generate unique IDs
   private generateId(): string {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    return Date.now().toString(36) + Math.random().toString(36).substring(2);
   }
 
   // Helper method to convert Date to ISO string for Neo4j

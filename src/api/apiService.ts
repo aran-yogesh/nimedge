@@ -18,7 +18,11 @@ export class ApiService {
     });
     
     if (!this.useNeo4j) {
-      console.warn('⚠️ Neo4j not configured, falling back to mock API');
+      console.warn(
+        '⚠️ [DEPRECATED] Neo4j not configured — falling back to MockApiService. ' +
+        'Mock API fallback is deprecated and will be removed in a future release. ' +
+        'Please configure Neo4j for production use.'
+      );
     } else {
       console.log('✅ Neo4j configured, initializing schema...');
       // Initialize Neo4j schema
@@ -65,7 +69,7 @@ export class ApiService {
     }
     
     const interaction: LLMInteraction = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).substring(2, 11),
       timestamp: new Date(),
       input: sanitizedPrompt,
       output: llmResult.response,
@@ -166,7 +170,7 @@ export class ApiService {
     try {
       for (const action of interaction.agentActions) {
         const logEntry: AuditLogEntry = {
-          id: Math.random().toString(36).substr(2, 9),
+          id: Math.random().toString(36).substring(2, 11),
           timestamp: action.timestamp,
           agentName: action.agentName,
           action: action.action,
@@ -270,7 +274,7 @@ export class ApiService {
 
   async submitFeedback(interactionId: string, rating: 'positive' | 'negative' | 'flag', comment?: string): Promise<void> {
     const feedback: FeedbackEntry = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).substring(2, 11),
       timestamp: new Date(),
       interactionId,
       rating,
