@@ -56,6 +56,7 @@ Then edit `.env` with your actual API keys:
 ```env
 # OpenAI API Configuration
 VITE_OPENAI_API_KEY=your_openai_api_key_here
+VITE_OPENAI_MODEL=gpt-4o-mini
 
 # Perplexity API Configuration
 VITE_PERPLEXITY_API_KEY=your_perplexity_api_key_here

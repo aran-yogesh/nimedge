@@ -20,10 +20,13 @@ interface OpenAIResponse {
 
 interface LLMResult {
   response: string;
+  /** @deprecated The 'groq' source is no longer supported and will be removed in a future release. */
   source: 'openai' | 'groq' | 'fallback';
   model?: string;
   error?: string;
 }
+
+const OPENAI_MODEL = import.meta.env.VITE_OPENAI_MODEL || 'gpt-4o-mini';
 
 export async function callOpenAI(prompt: string): Promise<LLMResult> {
   const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
@@ -37,9 +40,13 @@ export async function callOpenAI(prompt: string): Promise<LLMResult> {
     };
   }
 
+  if (!import.meta.env.VITE_OPENAI_MODEL) {
+    console.warn('[DEPRECATION] The default model "gpt-3.5-turbo" is deprecated. Set VITE_OPENAI_MODEL in your .env file. Defaulting to "gpt-4o-mini".');
+  }
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -48,7 +55,7 @@ export async function callOpenAI(prompt: string): Promise<LLMResult> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
+        model: OPENAI_MODEL,
         messages: [
           {
             role: 'user',
