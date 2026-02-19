@@ -1,6 +1,7 @@
 import { LLMInteraction, DashboardStats, AgentSettings, AuditLogEntry, FeedbackEntry } from '../types';
 import { agents } from "../agents";
 
+/** @deprecated MockApiService is deprecated and will be removed in a future release. Use the Neo4j-backed ApiService instead. */
 class MockApiService {
   private interactions: LLMInteraction[] = [];
   private auditLogs: AuditLogEntry[] = [];
@@ -14,6 +15,10 @@ class MockApiService {
     severityThreshold: 7.0
   };
 
+  constructor() {
+    console.warn('[DEPRECATION] MockApiService is deprecated and will be removed in a future release. Configure Neo4j for production use.');
+  }
+
   async processPrompt(prompt: string): Promise<LLMInteraction> {
     // Generate mock LLM response
     const llmResult = {
@@ -24,7 +29,7 @@ class MockApiService {
     };
     
     const interaction: LLMInteraction = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).substring(2, 11),
       timestamp: new Date(),
       input: prompt,
       output: llmResult.response,
@@ -99,7 +104,7 @@ class MockApiService {
   private logAllAgentActions(interaction: LLMInteraction): void {
     for (const action of interaction.agentActions) {
       const logEntry: AuditLogEntry = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: Math.random().toString(36).substring(2, 11),
         timestamp: action.timestamp,
         agentName: action.agentName,
         action: action.action,
@@ -173,7 +178,7 @@ class MockApiService {
 
   async submitFeedback(interactionId: string, rating: 'positive' | 'negative' | 'report', comment?: string): Promise<void> {
     const feedback: FeedbackEntry = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).substring(2, 11),
       timestamp: new Date(),
       interactionId,
       rating,
@@ -230,4 +235,5 @@ class MockApiService {
   }
 }
 
+/** @deprecated Use the Neo4j-backed ApiService instead. */
 export const mockApi = new MockApiService();

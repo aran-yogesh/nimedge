@@ -52,9 +52,9 @@ const OpenAIStatus: React.FC<OpenAIStatusProps> = ({ onConfigureClick }) => {
             OpenAI Features:
           </p>
           <ul className="text-sm text-gray-600 space-y-1">
-            <li>• GPT-3.5-turbo for high-quality responses</li>
+            <li>• GPT-4o-mini for high-quality responses</li>
             <li>• Advanced natural language understanding</li>
-            <li>• Primary LLM with Groq fallback</li>
+            <li>• Primary LLM provider</li>
             <li>• Enhanced policy violation detection</li>
           </ul>
         </div>
@@ -76,7 +76,7 @@ const OpenAIStatus: React.FC<OpenAIStatusProps> = ({ onConfigureClick }) => {
             3. Restart the development server
           </p>
           <p className="text-sm text-gray-500 mt-2">
-            Note: Without OpenAI, the system will use Groq as the primary LLM provider.
+            Note: Without OpenAI, the system will use a mock fallback provider.
           </p>
         </div>
       )}
