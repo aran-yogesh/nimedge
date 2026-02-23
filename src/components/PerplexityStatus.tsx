@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, AlertTriangle, Settings } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Settings } from 'lucide-react';
 import { perplexityService } from '../services/perplexityService';
 
 interface PerplexityStatusProps {

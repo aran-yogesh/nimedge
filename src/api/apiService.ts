@@ -1,4 +1,4 @@
-import { LLMInteraction, DashboardStats, AgentSettings, AuditLogEntry, FeedbackEntry } from '../types';
+import { LLMInteraction, DashboardStats, AgentSettings, AuditLogEntry, FeedbackEntry, GraphData } from '../types';
 import { agents } from '../agents';
 import { graphNeo4jDatabaseService } from '../services/graphNeo4jService';
 import { mockApi } from './mockApi';
@@ -339,7 +339,7 @@ export class ApiService {
   }
 
   // Get graph data for visualization
-  async getGraphData(): Promise<{ nodes: any[], links: any[] }> {
+  async getGraphData(): Promise<GraphData> {
     if (this.useNeo4j) {
       try {
         return await graphNeo4jDatabaseService.getGraphData();

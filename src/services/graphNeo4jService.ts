@@ -4,7 +4,12 @@ import {
   AuditLogEntry, 
   FeedbackEntry, 
   AgentSettings, 
-  DashboardStats
+  DashboardStats,
+  GraphData,
+  GraphLink,
+  GraphLinkProperties,
+  GraphNode,
+  GraphNodeProperties
 } from '../types';
 
 export class GraphNeo4jService {
@@ -228,42 +233,42 @@ export class GraphNeo4jService {
       `, { limit: limitCount });
 
       return result.records.map(record => {
-        const interaction = record.get('i').properties;
-        const violations = record.get('violations').map((v: any) => v?.properties).filter(Boolean);
-        const agentActions = record.get('agentActions').map((a: any) => a?.properties).filter(Boolean);
-        const userFeedback = record.get('userFeedback')?.properties;
-        
+        const interaction = record.get('i').properties as Record<string, unknown>;
+        const violations = (record.get('violations') as Array<{ properties?: Record<string, unknown> }>).map(violation => violation?.properties).filter(Boolean) as Record<string, unknown>[];
+        const agentActions = (record.get('agentActions') as Array<{ properties?: Record<string, unknown> }>).map(action => action?.properties).filter(Boolean) as Record<string, unknown>[];
+        const userFeedback = (record.get('userFeedback') as { properties?: Record<string, unknown> } | null)?.properties;
+
         return {
-          id: interaction.id,
-          timestamp: this.stringToDate(interaction.timestamp),
-          input: interaction.input,
-          output: interaction.output,
-          status: interaction.status,
-          severity: interaction.severity,
-          violations: violations.map((v: any) => ({
-            type: v.type,
-            description: v.description,
-            severity: v.severity,
-            confidence: v.confidence,
-            reason: v.reason,
-            location: v.location,
-            regulatoryFramework: v.regulatoryFramework,
-            complianceLevel: v.complianceLevel
+          id: String(interaction.id),
+          timestamp: this.stringToDate(String(interaction.timestamp)),
+          input: String(interaction.input ?? ''),
+          output: String(interaction.output ?? ''),
+          status: interaction.status as LLMInteraction['status'],
+          severity: interaction.severity as LLMInteraction['severity'],
+          violations: violations.map(violation => ({
+            type: violation.type as LLMInteraction['violations'][number]['type'],
+            description: String(violation.description ?? ''),
+            severity: Number(violation.severity ?? 0),
+            confidence: Number(violation.confidence ?? 0),
+            reason: String(violation.reason ?? ''),
+            location: violation.location ? String(violation.location) : undefined,
+            regulatoryFramework: violation.regulatoryFramework ? String(violation.regulatoryFramework) : undefined,
+            complianceLevel: violation.complianceLevel as LLMInteraction['violations'][number]['complianceLevel']
           })),
-          agentActions: agentActions.map((a: any) => ({
-            agentName: a.agentName,
-            action: a.action,
-            details: a.details,
-            timestamp: this.stringToDate(a.timestamp)
+          agentActions: agentActions.map(action => ({
+            agentName: String(action.agentName ?? ''),
+            action: action.action as LLMInteraction['agentActions'][number]['action'],
+            details: String(action.details ?? ''),
+            timestamp: this.stringToDate(String(action.timestamp))
           })),
           userFeedback: userFeedback ? {
-            rating: userFeedback.rating,
-            comment: userFeedback.comment,
-            timestamp: this.stringToDate(userFeedback.timestamp)
+            rating: userFeedback.rating as LLMInteraction['userFeedback']['rating'],
+            comment: typeof userFeedback.comment === 'string' ? userFeedback.comment : undefined,
+            timestamp: this.stringToDate(String(userFeedback.timestamp))
           } : undefined,
-          llmSource: interaction.llmSource,
-          llmModel: interaction.llmModel,
-          llmError: interaction.llmError
+          llmSource: interaction.llmSource as LLMInteraction['llmSource'],
+          llmModel: typeof interaction.llmModel === 'string' ? interaction.llmModel : undefined,
+          llmError: typeof interaction.llmError === 'string' ? interaction.llmError : undefined
         } as LLMInteraction;
       });
     } catch (error) {
@@ -275,7 +280,7 @@ export class GraphNeo4jService {
   }
 
   // Get graph data for visualization (nodes and relationships)
-  async getGraphData(): Promise<{ nodes: any[], links: any[] }> {
+  async getGraphData(): Promise<GraphData> {
     const session = neo4jService.getSession();
     if (!session) return { nodes: [], links: [] };
 
@@ -287,18 +292,25 @@ export class GraphNeo4jService {
       `);
 
       const nodes = nodesResult.records.map(record => {
-        const node = record.get('n').properties;
-        const type = record.get('type');
+        const node = record.get('n').properties as GraphNodeProperties;
+        const type = String(record.get('type'));
         const nodeId = record.get('nodeId');
-        
+        const label = typeof node.id === 'string'
+          ? node.id
+          : typeof node.agentName === 'string'
+            ? node.agentName
+            : typeof node.type === 'string'
+              ? node.type
+              : 'Node';
+
         return {
-          id: nodeId.toString(), // Convert Neo4j Integer to string
-          label: node.id || node.agentName || node.type || 'Node',
-          type: type,
+          id: nodeId.toString(),
+          label,
+          type,
           properties: node,
           color: this.getNodeColor(type),
           size: this.getNodeSize(type, node)
-        };
+        } as GraphNode;
       });
 
       // Get all relationships
@@ -308,11 +320,11 @@ export class GraphNeo4jService {
       `);
 
       const links = linksResult.records.map(record => ({
-        source: record.get('sourceId').toString(), // Convert Neo4j Integer to string
-        target: record.get('targetId').toString(), // Convert Neo4j Integer to string
-        type: record.get('relType'),
-        properties: record.get('relationship').properties
-      }));
+        source: record.get('sourceId').toString(),
+        target: record.get('targetId').toString(),
+        type: String(record.get('relType')),
+        properties: record.get('relationship').properties as GraphLinkProperties
+      } as GraphLink));
 
       return { nodes, links };
     } catch (error) {
@@ -334,9 +346,11 @@ export class GraphNeo4jService {
     return colors[type as keyof typeof colors] || '#95A5A6';
   }
 
-  private getNodeSize(type: string, properties: any): number {
+  private getNodeSize(type: string, properties: GraphNodeProperties): number {
     if (type === 'Violation') {
-      return Math.max(10, (properties.severity || 5) * 2);
+      const severityValue = typeof properties.severity === 'number' ? properties.severity : Number(properties.severity);
+      const normalizedSeverity = Number.isFinite(severityValue) ? severityValue : 5;
+      return Math.max(10, normalizedSeverity * 2);
     }
     return type === 'Interaction' ? 15 : 10;
   }

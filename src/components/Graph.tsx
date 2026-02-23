@@ -14,27 +14,28 @@ import {
   FileText
 } from 'lucide-react';
 import { apiService } from '../api/apiService';
+import { GraphData, GraphLink, GraphNode } from '../types';
 
-interface GraphNode {
-  id: string;
-  label: string;
-  type: string;
-  properties: any;
-  color: string;
-  size: number;
-}
-
-interface GraphLink {
-  source: string;
-  target: string;
-  type: string;
-  properties?: any;
-}
-
-interface GraphData {
-  nodes: GraphNode[];
-  links: GraphLink[];
-}
+type ForceGraphComponent = React.ComponentType<{
+  graphData: GraphData;
+  width: number;
+  height: number;
+  backgroundColor?: string;
+  nodeColor?: (node: GraphNode) => string;
+  nodeVal?: (node: GraphNode) => number;
+  nodeLabel?: (node: GraphNode) => string;
+  linkColor?: (link: GraphLink) => string;
+  linkWidth?: number;
+  linkDirectionalArrowLength?: number;
+  linkDirectionalArrowRelPos?: number;
+  linkLabel?: (link: GraphLink) => string;
+  onNodeClick?: (node: GraphNode) => void;
+  d3AlphaDecay?: number;
+  d3VelocityDecay?: number;
+  warmupTicks?: number;
+  cooldownTicks?: number;
+  nodeCanvasObject?: (node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => void;
+}>;
 
 const Graph: React.FC = () => {
   const [graphData, setGraphData] = useState<GraphData>({ nodes: [], links: [] });
@@ -43,7 +44,7 @@ const Graph: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [showControls, setShowControls] = useState(true);
-  const [ForceGraph2D, setForceGraph2D] = useState<any>(null);
+  const [ForceGraph2D, setForceGraph2D] = useState<ForceGraphComponent | null>(null);
   const [isGraphLoading, setIsGraphLoading] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 });
@@ -109,8 +110,8 @@ const Graph: React.FC = () => {
   }, []);
 
   // Handle node click
-  const handleNodeClick = useCallback((node: any) => {
-    setSelectedNode(node as GraphNode);
+  const handleNodeClick = useCallback((node: GraphNode) => {
+    setSelectedNode(node);
     console.log('Node clicked:', node);
   }, []);
 
@@ -269,13 +270,15 @@ const Graph: React.FC = () => {
           
           // Node styling
           nodeColor={getNodeColor}
-          nodeVal={(node: any) => {
+          nodeVal={(node: GraphNode) => {
             if (node.type === 'Violation') {
-              return Math.max(4, (node.properties?.severity || 5) * 0.8);
+              const severityValue = typeof node.properties.severity === 'number' ? node.properties.severity : Number(node.properties.severity);
+              const normalizedSeverity = Number.isFinite(severityValue) ? severityValue : 5;
+              return Math.max(4, normalizedSeverity * 0.8);
             }
             return node.type === 'Interaction' ? 8 : 6;
           }}
-          nodeLabel={(node: any) => `
+          nodeLabel={(node: GraphNode) => `
             <div style="
               background: rgba(0,0,0,0.8); 
               color: white; 
@@ -295,7 +298,7 @@ const Graph: React.FC = () => {
           linkWidth={2}
           linkDirectionalArrowLength={6}
           linkDirectionalArrowRelPos={1}
-          linkLabel={(link: any) => `
+          linkLabel={(link: GraphLink) => `
             <div style="
               background: rgba(0,0,0,0.8); 
               color: white; 
@@ -317,27 +320,27 @@ const Graph: React.FC = () => {
           cooldownTicks={200}
           
           // Node canvas rendering for better performance
-          nodeCanvasObject={(node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
+          nodeCanvasObject={(node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
             const label = node.label;
-            const fontSize = 12/globalScale;
+            const fontSize = 12 / globalScale;
+            const nodeX = node.x ?? 0;
+            const nodeY = node.y ?? 0;
+            const nodeValue = node.val ?? 5;
             ctx.font = `${fontSize}px Sans-Serif`;
             
-            // Draw node circle
             ctx.beginPath();
-            ctx.arc(node.x, node.y, node.val || 5, 0, 2 * Math.PI, false);
+            ctx.arc(nodeX, nodeY, nodeValue, 0, 2 * Math.PI, false);
             ctx.fillStyle = getNodeColor(node);
             ctx.fill();
             
-            // Draw border
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2/globalScale;
+            ctx.lineWidth = 2 / globalScale;
             ctx.stroke();
             
-            // Draw label
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#333333';
-            ctx.fillText(label, node.x, node.y + (node.val || 5) + fontSize + 2);
+            ctx.fillText(label, nodeX, nodeY + nodeValue + fontSize + 2);
           }}
         />
       </div>
