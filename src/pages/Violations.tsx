@@ -8,13 +8,12 @@ import {
   AlertCircle, 
   XCircle,
   Calendar,
-  TrendingUp,
   Download,
   Eye,
   Clock
 } from 'lucide-react';
 import { apiService } from '../api/apiService';
-import { LLMInteraction, Violation } from '../types';
+import { Violation } from '../types';
 import { format } from 'date-fns';
 import EmptyState from '../components/EmptyState';
 import ViolationChart from '../components/ViolationChart';
