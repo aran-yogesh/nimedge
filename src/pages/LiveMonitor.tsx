@@ -53,6 +53,7 @@ const LiveMonitor: React.FC = () => {
       setInteractions(data);
       toast.success('Refreshed', 'Interactions updated successfully');
     } catch (error) {
+      console.error('Error refreshing interactions:', error);
       toast.error('Refresh Failed', 'Unable to fetch latest interactions');
     }
   };
@@ -67,6 +68,7 @@ const LiveMonitor: React.FC = () => {
         const interactions = await apiService.getInteractions();
         setInteractions(interactions);
       } catch (error) {
+        console.error('Error submitting feedback:', error);
         toast.error('Feedback Failed', 'Unable to submit feedback');
       }
       

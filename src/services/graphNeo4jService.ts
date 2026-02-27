@@ -4,7 +4,13 @@ import {
   AuditLogEntry, 
   FeedbackEntry, 
   AgentSettings, 
-  DashboardStats
+  DashboardStats,
+  GraphData,
+  GraphLink,
+  GraphNode,
+  Violation,
+  AgentAction,
+  UserFeedback
 } from '../types';
 
 export class GraphNeo4jService {
@@ -228,43 +234,62 @@ export class GraphNeo4jService {
       `, { limit: limitCount });
 
       return result.records.map(record => {
-        const interaction = record.get('i').properties;
-        const violations = record.get('violations').map((v: any) => v?.properties).filter(Boolean);
-        const agentActions = record.get('agentActions').map((a: any) => a?.properties).filter(Boolean);
-        const userFeedback = record.get('userFeedback')?.properties;
-        
+        const interaction = record.get('i').properties as Record<string, unknown>;
+        const violationNodes = record.get('violations') as Array<{ properties?: Record<string, unknown> }>;
+        const agentActionNodes = record.get('agentActions') as Array<{ properties?: Record<string, unknown> }>;
+        const userFeedbackNode = record.get('userFeedback') as { properties?: Record<string, unknown> } | null;
+        const violations = violationNodes
+          .map(violation => violation?.properties)
+          .filter((violation): violation is Record<string, unknown> => Boolean(violation));
+        const agentActions = agentActionNodes
+          .map(action => action?.properties)
+          .filter((action): action is Record<string, unknown> => Boolean(action));
+        const userFeedback = userFeedbackNode?.properties;
+        const mappedViolations: Violation[] = violations.map(violation => ({
+          type: violation.type as Violation['type'],
+          description: String(violation.description ?? ''),
+          severity: Number(violation.severity ?? 0),
+          confidence: Number(violation.confidence ?? 0),
+          reason: String(violation.reason ?? ''),
+          location: violation.location ? String(violation.location) : undefined,
+          regulatoryFramework: violation.regulatoryFramework ? String(violation.regulatoryFramework) : undefined,
+          complianceLevel: violation.complianceLevel as Violation['complianceLevel']
+        }));
+        const mappedAgentActions: AgentAction[] = agentActions.map(action => ({
+          agentName: String(action.agentName ?? ''),
+          action: action.action as AgentAction['action'],
+          description: action.description ? String(action.description) : undefined,
+          details: String(action.details ?? ''),
+          timestamp: this.stringToDate(String(action.timestamp ?? '')),
+          severity: action.severity ? Number(action.severity) : undefined,
+          confidence: action.confidence ? Number(action.confidence) : undefined,
+          complianceLevel: action.complianceLevel as AgentAction['complianceLevel'],
+          remediationSteps: Array.isArray(action.remediationSteps)
+            ? action.remediationSteps.map(step => String(step))
+            : undefined
+        }));
+        const mappedUserFeedback: UserFeedback | undefined = userFeedback
+          ? {
+              rating: userFeedback.rating as UserFeedback['rating'],
+              comment: userFeedback.comment ? String(userFeedback.comment) : undefined,
+              timestamp: this.stringToDate(String(userFeedback.timestamp ?? ''))
+            }
+          : undefined;
+
         return {
-          id: interaction.id,
-          timestamp: this.stringToDate(interaction.timestamp),
-          input: interaction.input,
-          output: interaction.output,
-          status: interaction.status,
-          severity: interaction.severity,
-          violations: violations.map((v: any) => ({
-            type: v.type,
-            description: v.description,
-            severity: v.severity,
-            confidence: v.confidence,
-            reason: v.reason,
-            location: v.location,
-            regulatoryFramework: v.regulatoryFramework,
-            complianceLevel: v.complianceLevel
-          })),
-          agentActions: agentActions.map((a: any) => ({
-            agentName: a.agentName,
-            action: a.action,
-            details: a.details,
-            timestamp: this.stringToDate(a.timestamp)
-          })),
-          userFeedback: userFeedback ? {
-            rating: userFeedback.rating,
-            comment: userFeedback.comment,
-            timestamp: this.stringToDate(userFeedback.timestamp)
-          } : undefined,
-          llmSource: interaction.llmSource,
-          llmModel: interaction.llmModel,
-          llmError: interaction.llmError
-        } as LLMInteraction;
+          id: String(interaction.id ?? ''),
+          timestamp: this.stringToDate(String(interaction.timestamp ?? '')),
+          input: String(interaction.input ?? ''),
+          output: String(interaction.output ?? ''),
+          status: interaction.status as LLMInteraction['status'],
+          severity: interaction.severity as LLMInteraction['severity'],
+          violations: mappedViolations,
+          agentActions: mappedAgentActions,
+          userFeedback: mappedUserFeedback,
+          llmSource: interaction.llmSource as LLMInteraction['llmSource'],
+          llmModel: interaction.llmModel ? String(interaction.llmModel) : undefined,
+          llmError: interaction.llmError ? String(interaction.llmError) : undefined
+        };
       });
     } catch (error) {
       console.error('Error fetching interactions with relationships:', error);
@@ -275,7 +300,7 @@ export class GraphNeo4jService {
   }
 
   // Get graph data for visualization (nodes and relationships)
-  async getGraphData(): Promise<{ nodes: any[], links: any[] }> {
+  async getGraphData(): Promise<GraphData> {
     const session = neo4jService.getSession();
     if (!session) return { nodes: [], links: [] };
 
@@ -286,15 +311,20 @@ export class GraphNeo4jService {
         RETURN n, labels(n)[0] as type, id(n) as nodeId
       `);
 
-      const nodes = nodesResult.records.map(record => {
-        const node = record.get('n').properties;
-        const type = record.get('type');
-        const nodeId = record.get('nodeId');
-        
+      const nodes: GraphNode[] = nodesResult.records.map(record => {
+        const node = record.get('n').properties as Record<string, unknown>;
+        const type = String(record.get('type') ?? '');
+        const nodeId = String(record.get('nodeId'));
+        const label =
+          (typeof node.id === 'string' && node.id) ||
+          (typeof node.agentName === 'string' && node.agentName) ||
+          (typeof node.type === 'string' && node.type) ||
+          'Node';
+
         return {
-          id: nodeId.toString(), // Convert Neo4j Integer to string
-          label: node.id || node.agentName || node.type || 'Node',
-          type: type,
+          id: nodeId,
+          label,
+          type,
           properties: node,
           color: this.getNodeColor(type),
           size: this.getNodeSize(type, node)
@@ -307,11 +337,11 @@ export class GraphNeo4jService {
         RETURN id(a) as sourceId, id(b) as targetId, type(r) as relType, r as relationship
       `);
 
-      const links = linksResult.records.map(record => ({
-        source: record.get('sourceId').toString(), // Convert Neo4j Integer to string
-        target: record.get('targetId').toString(), // Convert Neo4j Integer to string
-        type: record.get('relType'),
-        properties: record.get('relationship').properties
+      const links: GraphLink[] = linksResult.records.map(record => ({
+        source: String(record.get('sourceId')),
+        target: String(record.get('targetId')),
+        type: String(record.get('relType')),
+        properties: record.get('relationship').properties as Record<string, unknown>
       }));
 
       return { nodes, links };
@@ -334,9 +364,12 @@ export class GraphNeo4jService {
     return colors[type as keyof typeof colors] || '#95A5A6';
   }
 
-  private getNodeSize(type: string, properties: any): number {
+  private getNodeSize(type: string, properties: Record<string, unknown>): number {
     if (type === 'Violation') {
-      return Math.max(10, (properties.severity || 5) * 2);
+      const rawSeverity = properties.severity;
+      const severity = typeof rawSeverity === 'number' ? rawSeverity : Number(rawSeverity);
+      const safeSeverity = Number.isNaN(severity) ? 5 : severity;
+      return Math.max(10, safeSeverity * 2);
     }
     return type === 'Interaction' ? 15 : 10;
   }
