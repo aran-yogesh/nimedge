@@ -85,3 +85,27 @@ export interface DashboardStats {
   topViolations: Array<{ type: string; count: number }>;
   agentActivity: Array<{ agent: string; actions: number }>;
 }
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  type: string;
+  properties: Record<string, unknown>;
+  color: string;
+  size: number;
+  x?: number;
+  y?: number;
+  val?: number;
+}
+
+export interface GraphLink {
+  source: string;
+  target: string;
+  type: string;
+  properties?: Record<string, unknown>;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  links: GraphLink[];
+}

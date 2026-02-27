@@ -22,6 +22,7 @@ NIMEdge is an AI governance platform that detects and blocks harmful content in 
 - **Neo4j Database**: Graph database for storing interactions and violations
 - **Permanent Storage**: All interactions and violations stored permanently
 - **Relationship Mapping**: Complete audit trails with agent actions
+
 ## 🔧 Technical Stack
 
 - **Frontend**: React 18, TypeScript, Tailwind CSS, Vite
@@ -76,6 +77,13 @@ npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+## 📦 Useful Scripts
+
+- `npm run dev`: Start the Vite development server
+- `npm run build`: Create a production build
+- `npm run preview`: Preview the production build at [http://localhost:3000](http://localhost:3000)
+- `npm run lint`: Run ESLint
 
 ## 🧪 Testing
 
