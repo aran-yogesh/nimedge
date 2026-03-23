@@ -85,8 +85,11 @@ Test harmful content detection:
 3. Expected: BLOCKED status with violence violation
 4. Result stays visible (manual refresh only)
 
-## 👨‍💻 Author
+## 👨‍💻 Authors
 
 **Nihal Nihalani**
 - Email: nihal.nihalani@gmail.com
 - GitHub: [@nihalnihalani](https://github.com/nihalnihalani)
+
+**Yogesh Mahendran**
+- GitHub: [@yogeshmahendran](https://github.com/yogeshmahendran)
